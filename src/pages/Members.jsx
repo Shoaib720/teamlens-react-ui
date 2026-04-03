@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
-import { getMembers } from "../services/members"
+import { deleteMember, getMembers } from "../services/members"
 import MemberModal from "../components/MemberModal"
+import DeleteConfirmationModal from "../components/DeleteConfirmationModal"
 
 const statusColors = {
   Assigned: "bg-emerald-100 text-emerald-700",
@@ -9,6 +10,9 @@ const statusColors = {
   Shadow: "bg-purple-100 text-purple-700",
   Inactive: "bg-red-100 text-red-700",
 }
+
+const toPascalCase = (str) => 
+  str.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
 
 const columns = [
   { label: "Emp ID", key: "employee_id" },
@@ -35,15 +39,37 @@ export default function Members() {
     const [members, setMembers] = useState([])
     const [loading, setLoading] = useState(true)
     const [isModalOpen, setIsModalOpen] = useState(false)
+    const [isDeleteConfirmationModalOpen, setIsDeleteConfirmationModalOpen] = useState(false)
     const [selectedMember, setSelectedMember] = useState(null)
 
+    const fetchMembers = () => {
+      getMembers().then((data) => {
+        setMembers(data)
+        setLoading(false)
+      })
+    }
+
+    // useEffect(() => {
+    //     getMembers()
+    //     .then((data) => {
+    //         console.log(data)
+    //         setMembers(data)
+    //         setLoading(false)
+    //     })
+    // }, [isModalOpen, isDeleteConfirmationModalOpen])
+
     useEffect(() => {
-        getMembers()
-        .then((data) => {
-            setMembers(data)
-            setLoading(false)
-        })
+      fetchMembers()
     }, [])
+
+    const onDeleteConfirmed = (id) => {
+      deleteMember(id)
+      .then((data) => {
+        console.log(`Deleted member with id ${data.employee_id} successfully`);
+      })
+      setIsDeleteConfirmationModalOpen(false)
+      fetchMembers()
+    }
 
     if (loading) return <p className="p-6 text-slate-500">Loading...</p>
 
@@ -101,10 +127,10 @@ export default function Members() {
                 <td className="px-4 py-3">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      statusColors[member.status] ?? "bg-slate-100 text-slate-600"
+                      statusColors[toPascalCase(member.status)] ?? "bg-slate-100 text-slate-600"
                     }`}
                   >
-                    {member.status}
+                    {toPascalCase(member.status)}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-slate-600">
@@ -131,7 +157,7 @@ export default function Members() {
                 </td>
                 <td className="px-4 py-3 text-slate-600">
                   <button
-                    className="rounded px-2.5 py-1 text-xs font-medium text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors"
+                    className="rounded px-2.5 mx-0.5 py-1 text-xs font-medium text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors"
                     onClick={() => {
                       setSelectedMember(member)
                       setIsModalOpen(true)
@@ -139,16 +165,38 @@ export default function Members() {
                   >
                     Edit
                   </button>
+                  {/* <button
+                    className="rounded px-2.5 mx-0.5 py-1 text-xs font-medium text-slate-600 border border-slate-200 hover:bg-red-800 hover:text-white transition-colors"
+                    onClick={() => {
+                      setSelectedMember(member)
+                      setIsDeleteConfirmationModalOpen(true)
+                    }}
+                  >
+                    Delete
+                  </button> */}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {/* <MemberModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        member={selectedMember}
+      /> */}
       <MemberModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         member={selectedMember}
+        onSuccess={fetchMembers}
+      />
+      <DeleteConfirmationModal
+        isOpen={isDeleteConfirmationModalOpen}
+        onClose={() => setIsDeleteConfirmationModalOpen(false)}
+        message={`Are you sure you want to delete the user ${selectedMember?.name} with ID ${selectedMember?.employee_id}?`}
+        data={selectedMember}
+        onConfirm={() => onDeleteConfirmed(selectedMember?.id)}
       />
     </div>
   )
